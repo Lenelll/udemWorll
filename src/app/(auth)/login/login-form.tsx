@@ -9,12 +9,14 @@ type LoginFormProps = {
   callbackUrl: string;
   initialEmail?: string;
   registered?: boolean;
+  emailUpdated?: boolean;
 };
 
 export function LoginForm({
   callbackUrl,
   initialEmail = "",
   registered = false,
+  emailUpdated = false,
 }: LoginFormProps) {
   const router = useRouter();
   const [error, setError] = useState("");
@@ -48,9 +50,11 @@ export function LoginForm({
 
   return (
     <form onSubmit={handleSubmit} className="space-y-5">
-      {registered ? (
+      {registered || emailUpdated ? (
         <p className="rounded-md border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm text-emerald-800">
-          Account created. Sign in to continue.
+          {emailUpdated
+            ? "Email updated. Sign in with your new address."
+            : "Account created. Sign in to continue."}
         </p>
       ) : null}
 

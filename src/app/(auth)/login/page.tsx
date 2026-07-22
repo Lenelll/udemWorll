@@ -47,6 +47,7 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
             callbackUrl={callbackUrl}
             initialEmail={initialEmail}
             registered={readSearchValue(params.registered) === "1"}
+            emailUpdated={readSearchValue(params.emailUpdated) === "1"}
           />
         </section>
       </div>

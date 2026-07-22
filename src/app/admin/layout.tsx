@@ -33,6 +33,12 @@ export default async function AdminLayout({
             </Link>
             <Link
               className="text-zinc-700 transition hover:text-zinc-950"
+              href="/profile"
+            >
+              Profile
+            </Link>
+            <Link
+              className="text-zinc-700 transition hover:text-zinc-950"
               href="/api/auth/signout"
               prefetch={false}
             >

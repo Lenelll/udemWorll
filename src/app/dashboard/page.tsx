@@ -94,6 +94,12 @@ export default async function DashboardPage() {
           </div>
 
           <nav className="flex flex-wrap items-center gap-3 text-sm font-medium">
+            <Link
+              href="/profile"
+              className="rounded-md border border-zinc-300 px-3 py-2 text-zinc-700 transition hover:border-zinc-500 hover:text-zinc-950"
+            >
+              Profile
+            </Link>
             {isAdmin ? (
               <Link
                 href="/admin"

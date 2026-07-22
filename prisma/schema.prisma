@@ -13,11 +13,16 @@ datasource db {
 }
 
 model User {
-  id        String   @id @default(cuid())
-  email     String   @unique
+  id        String    @id @default(cuid())
+  name      String?
+  email     String    @unique
+  phone     String?
+  gender    Gender?
+  birthDate DateTime? @db.Date
   password  String
-  role      Role     @default(STUDENT)
-  createdAt DateTime @default(now())
+  role      Role      @default(STUDENT)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @default(now()) @updatedAt
 
   purchases Purchase[]
   progress  Progress[]
@@ -84,6 +89,13 @@ enum Role {
   STUDENT
   ADMIN
   INSTRUCTOR
+}
+
+enum Gender {
+  FEMALE
+  MALE
+  NON_BINARY
+  PREFER_NOT_TO_SAY
 }
 
 enum PaymentProvider {
