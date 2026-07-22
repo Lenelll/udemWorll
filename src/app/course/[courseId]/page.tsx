@@ -1,12 +1,15 @@
+import { Role } from "@prisma/client";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { CourseProgress } from "@/components/course-progress";
 import { SubmitButton } from "@/components/submit-button";
 import { getCurrentUser } from "@/lib/auth";
 import { formatCoursePrice } from "@/lib/money";
 import { createPaystackCheckout } from "@/server/actions/checkout";
 import { getPublishedCourseDetails } from "@/server/db/courses";
 import { getUserCoursePurchase } from "@/server/db/purchases";
+import { listCompletedLessonIds } from "@/server/db/progress";
 
 export const dynamic = "force-dynamic";
 
@@ -37,10 +40,23 @@ export default async function CoursePage({
     : null;
   const checkoutStatus = readSearchValue(query.checkout);
   const isPaid = course.price.gt(0);
-  const hasCourseAccess = Boolean(purchase || !isPaid);
+  const hasCourseAccess = Boolean(
+    purchase || !isPaid || user?.role === Role.ADMIN,
+  );
+  const completedLessonIds =
+    user?.role === Role.STUDENT && hasCourseAccess
+      ? await listCompletedLessonIds(user.id, course.id)
+      : [];
+  const completedLessonIdSet = new Set(completedLessonIds);
+  const lessons = course.sections.flatMap((section) => section.lessons);
+  const playableLessons = lessons.filter((lesson) => lesson.muxPlaybackId);
+  const nextLesson =
+    playableLessons.find(
+      (lesson) => !completedLessonIdSet.has(lesson.id),
+    ) ?? playableLessons[0];
 
   return (
-    <main className="min-h-screen bg-zinc-50 px-5 py-8 text-zinc-950">
+    <main className="min-h-screen bg-zinc-50 px-4 py-8 text-zinc-950 sm:px-6">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
         <header className="flex flex-col gap-4 border-b border-zinc-200 pb-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -122,6 +138,9 @@ export default async function CoursePage({
                             const canOpenLesson = Boolean(
                               hasCourseAccess && lesson.muxPlaybackId,
                             );
+                            const isCompleted = completedLessonIdSet.has(
+                              lesson.id,
+                            );
 
                             return (
                               <li
@@ -133,9 +152,28 @@ export default async function CoursePage({
                                     href={`/lesson/${lesson.id}`}
                                     className="flex min-h-11 items-center justify-between gap-3 px-3 py-2 font-medium transition hover:text-emerald-800"
                                   >
-                                    <span>{lesson.title}</span>
+                                    <span className="flex min-w-0 items-center gap-3">
+                                      <span
+                                        aria-hidden="true"
+                                        className={`flex size-5 shrink-0 items-center justify-center rounded-full border ${
+                                          isCompleted
+                                            ? "border-emerald-700 bg-emerald-700"
+                                            : "border-zinc-300 bg-white"
+                                        }`}
+                                      >
+                                        {isCompleted ? (
+                                          <span className="size-1.5 rounded-full bg-white" />
+                                        ) : null}
+                                      </span>
+                                      <span>
+                                        <span className="sr-only">
+                                          {isCompleted ? "Completed. " : ""}
+                                        </span>
+                                        {lesson.title}
+                                      </span>
+                                    </span>
                                     <span className="text-xs font-semibold uppercase text-emerald-800">
-                                      Play
+                                      {isCompleted ? "Complete" : "Play"}
                                     </span>
                                   </Link>
                                 ) : (
@@ -167,14 +205,40 @@ export default async function CoursePage({
                 {formatCoursePrice(course.price)}
               </p>
 
+              {user?.role === Role.STUDENT && hasCourseAccess ? (
+                <div className="mt-5 border-t border-zinc-100 pt-5">
+                  <CourseProgress
+                    completed={completedLessonIds.length}
+                    total={lessons.length}
+                  />
+                </div>
+              ) : null}
+
               <div className="mt-5">
-                {purchase ? (
-                  <Link
-                    href="/dashboard"
-                    className="inline-flex h-11 w-full items-center justify-center rounded-md bg-zinc-900 px-4 text-sm font-semibold text-white transition hover:bg-zinc-700"
-                  >
-                    Open dashboard
-                  </Link>
+                {hasCourseAccess ? (
+                  nextLesson ? (
+                    <Link
+                      href={
+                        user
+                          ? `/lesson/${nextLesson.id}`
+                          : `/login?callbackUrl=${encodeURIComponent(`/lesson/${nextLesson.id}`)}`
+                      }
+                      className="inline-flex h-11 w-full items-center justify-center rounded-md bg-zinc-900 px-4 text-sm font-semibold text-white transition hover:bg-zinc-700"
+                    >
+                      {!user
+                        ? "Sign in to start"
+                        : completedLessonIds.length === lessons.length &&
+                            lessons.length > 0
+                          ? "Review course"
+                          : completedLessonIds.length > 0
+                            ? "Continue course"
+                            : "Start course"}
+                    </Link>
+                  ) : (
+                    <p className="rounded-md border border-zinc-200 bg-zinc-50 px-3 py-2 text-sm text-zinc-600">
+                      No playable lessons are available yet.
+                    </p>
+                  )
                 ) : isPaid ? (
                   <form action={createPaystackCheckout}>
                     <input type="hidden" name="courseId" value={course.id} />

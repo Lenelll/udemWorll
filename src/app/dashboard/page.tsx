@@ -1,6 +1,7 @@
 import { Role } from "@prisma/client";
 import Link from "next/link";
 
+import { CourseProgress } from "@/components/course-progress";
 import { requireUser } from "@/lib/auth";
 import { formatCoursePrice } from "@/lib/money";
 import {
@@ -14,17 +15,19 @@ function formatSectionCount(count: number) {
   return `${count} ${count === 1 ? "section" : "sections"}`;
 }
 
-function DashboardCourseCard({
-  course,
-  purchased,
-}: {
-  course: StudentDashboardCourse;
-  purchased: boolean;
-}) {
+function DashboardCourseCard({ course }: { course: StudentDashboardCourse }) {
+  const hasAccess = course.accessType !== null;
+  const accessLabel =
+    course.accessType === "PURCHASED"
+      ? "Purchased"
+      : course.accessType === "FREE"
+        ? "Free access"
+        : formatCoursePrice(course.price);
+
   return (
     <Link
       href={`/course/${course.id}`}
-      className="group flex min-h-48 flex-col justify-between rounded-md border border-zinc-200 bg-white p-5 shadow-sm transition hover:border-emerald-300 hover:shadow"
+      className="group flex min-h-56 flex-col justify-between rounded-md border border-zinc-200 bg-white p-5 shadow-sm transition hover:border-emerald-300 hover:shadow"
     >
       <div>
         <div className="flex items-start justify-between gap-4">
@@ -33,25 +36,36 @@ function DashboardCourseCard({
           </h3>
           <span
             className={`shrink-0 rounded-md px-2 py-1 text-xs font-semibold ${
-              purchased
+              hasAccess
                 ? "bg-emerald-50 text-emerald-800"
                 : "bg-zinc-100 text-zinc-700"
             }`}
           >
-            {purchased ? "Purchased" : formatCoursePrice(course.price)}
+            {accessLabel}
           </span>
         </div>
         <p className="mt-3 line-clamp-2 text-sm leading-6 text-zinc-600">
           {course.description}
         </p>
+
+        {hasAccess ? (
+          <div className="mt-5">
+            <CourseProgress
+              completed={course.completedLessonCount}
+              total={course.lessonCount}
+              compact
+            />
+          </div>
+        ) : null}
       </div>
 
       <div className="mt-5 flex items-center justify-between gap-3 border-t border-zinc-100 pt-4 text-sm">
         <span className="text-zinc-500">
-          {formatSectionCount(course.sectionCount)}
+          {formatSectionCount(course.sectionCount)} / {course.lessonCount}{" "}
+          {course.lessonCount === 1 ? "lesson" : "lessons"}
         </span>
         <span className="font-semibold text-emerald-800 transition group-hover:text-emerald-950">
-          {purchased ? "Open course" : "View course"}
+          {hasAccess ? "Open course" : "View course"}
         </span>
       </div>
     </Link>
@@ -67,7 +81,7 @@ export default async function DashboardPage() {
       : null;
 
   return (
-    <main className="min-h-screen bg-zinc-50 px-5 py-8 text-zinc-950">
+    <main className="min-h-screen bg-zinc-50 px-4 py-8 text-zinc-950 sm:px-6">
       <div className="mx-auto flex w-full max-w-6xl flex-col gap-8">
         <header className="flex flex-col gap-4 border-b border-zinc-200 pb-5 sm:flex-row sm:items-center sm:justify-between">
           <div>
@@ -118,22 +132,18 @@ export default async function DashboardPage() {
                   Your courses
                 </h2>
                 <p className="mt-1 text-sm text-zinc-600">
-                  {studentCourses.purchased.length} purchased
+                  {studentCourses.enrolled.length} enrolled
                 </p>
               </div>
 
-              {studentCourses.purchased.length === 0 ? (
+              {studentCourses.enrolled.length === 0 ? (
                 <div className="rounded-md border border-dashed border-zinc-300 bg-white px-4 py-8 text-sm text-zinc-600">
-                  You have not purchased a course yet.
+                  You are not enrolled in a course yet.
                 </div>
               ) : (
                 <div className="grid gap-4 md:grid-cols-2">
-                  {studentCourses.purchased.map((course) => (
-                    <DashboardCourseCard
-                      key={course.id}
-                      course={course}
-                      purchased
-                    />
+                  {studentCourses.enrolled.map((course) => (
+                    <DashboardCourseCard key={course.id} course={course} />
                   ))}
                 </div>
               )}
@@ -156,11 +166,7 @@ export default async function DashboardPage() {
               ) : (
                 <div className="grid gap-4 md:grid-cols-2">
                   {studentCourses.available.map((course) => (
-                    <DashboardCourseCard
-                      key={course.id}
-                      course={course}
-                      purchased={false}
-                    />
+                    <DashboardCourseCard key={course.id} course={course} />
                   ))}
                 </div>
               )}

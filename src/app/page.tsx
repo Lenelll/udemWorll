@@ -9,7 +9,7 @@ export default async function Home() {
   const courses = await listPublishedCourses();
 
   return (
-    <main className="min-h-screen bg-zinc-50 px-5 py-8 text-zinc-950">
+    <main className="min-h-screen bg-zinc-50 px-4 py-8 text-zinc-950 sm:px-6">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-14">
         <header className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-sm font-semibold text-emerald-800">
@@ -37,15 +37,15 @@ export default async function Home() {
               Engineering courses for practical innovation.
             </h1>
             <p className="mt-5 text-base leading-7 text-zinc-600 sm:text-lg">
-              Build, manage, and deliver structured engineering courses with
-              secure accounts and role-based administration.
+              Learn practical engineering methods through structured courses
+              from the KNUST innovation community.
             </p>
           </div>
 
           <div className="rounded-md border border-zinc-200 bg-white p-5 shadow-sm">
-            <p className="text-sm font-medium text-zinc-500">Phase 1</p>
+            <p className="text-sm font-medium text-zinc-500">Learning portal</p>
             <p className="mt-2 text-lg font-semibold text-zinc-950">
-              Core system foundation
+              Continue your coursework
             </p>
             <div className="mt-5 flex flex-col gap-3">
               <Link

@@ -27,6 +27,9 @@ export type StudentDashboardCourse = {
   description: string;
   price: Prisma.Decimal;
   sectionCount: number;
+  lessonCount: number;
+  completedLessonCount: number;
+  accessType: "PURCHASED" | "FREE" | null;
 };
 
 export async function listCoursesForAdmin() {
@@ -76,6 +79,21 @@ export async function listStudentDashboardCourses(userId: string) {
         where: { userId },
         select: { id: true },
       },
+      sections: {
+        select: {
+          lessons: {
+            select: {
+              progress: {
+                where: {
+                  userId,
+                  completed: true,
+                },
+                select: { lessonId: true },
+              },
+            },
+          },
+        },
+      },
       _count: {
         select: { sections: true },
       },
@@ -83,26 +101,39 @@ export async function listStudentDashboardCourses(userId: string) {
     orderBy: { title: "asc" },
   });
 
-  const purchased: StudentDashboardCourse[] = [];
+  const enrolled: StudentDashboardCourse[] = [];
   const available: StudentDashboardCourse[] = [];
 
   for (const course of courses) {
+    const lessons = course.sections.flatMap((section) => section.lessons);
+    const completedLessonCount = lessons.filter(
+      (lesson) => lesson.progress.length > 0,
+    ).length;
+    const accessType: StudentDashboardCourse["accessType"] =
+      course.purchases.length > 0
+        ? "PURCHASED"
+        : course.price.lte(0)
+          ? "FREE"
+          : null;
     const dashboardCourse = {
       id: course.id,
       title: course.title,
       description: course.description,
       price: course.price,
       sectionCount: course._count.sections,
+      lessonCount: lessons.length,
+      completedLessonCount,
+      accessType,
     };
 
-    if (course.purchases.length > 0) {
-      purchased.push(dashboardCourse);
+    if (accessType) {
+      enrolled.push(dashboardCourse);
     } else {
       available.push(dashboardCourse);
     }
   }
 
-  return { purchased, available };
+  return { enrolled, available };
 }
 
 export async function getCourseStructure(courseId: string) {

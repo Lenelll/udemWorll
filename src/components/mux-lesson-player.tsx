@@ -2,7 +2,7 @@
 
 import MuxPlayer from "@mux/mux-player-react";
 
-type MuxLessonPlayerTokens = {
+export type MuxLessonPlayerTokens = {
   playback?: string;
   thumbnail?: string;
   storyboard?: string;
@@ -13,6 +13,7 @@ type MuxLessonPlayerProps = {
   title: string;
   tokens: MuxLessonPlayerTokens;
   userId: string;
+  onEnded?: () => void;
 };
 
 export function MuxLessonPlayer({
@@ -20,6 +21,7 @@ export function MuxLessonPlayer({
   title,
   tokens,
   userId,
+  onEnded,
 }: MuxLessonPlayerProps) {
   return (
     <div className="aspect-video w-full overflow-hidden rounded-md bg-black">
@@ -28,6 +30,7 @@ export function MuxLessonPlayer({
         playbackId={playbackId}
         streamType="on-demand"
         tokens={tokens}
+        onEnded={onEnded}
         videoTitle={title}
         metadata={{
           video_id: playbackId,
