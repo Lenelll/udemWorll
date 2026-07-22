@@ -1,10 +1,12 @@
+import { Role } from "@prisma/client";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 
 import { MuxLessonPlayer } from "@/components/mux-lesson-player";
 import { requireUser } from "@/lib/auth";
 import { createMuxPlaybackTokens } from "@/lib/mux";
 import { getLessonForPlayback } from "@/server/db/courses";
+import { hasPurchased } from "@/server/db/purchases";
 
 export const dynamic = "force-dynamic";
 
@@ -21,6 +23,21 @@ export default async function LessonPage({ params }: LessonPageProps) {
     notFound();
   }
 
+  const course = lesson.section.course;
+
+  if (!course.published && user.role !== Role.ADMIN) {
+    notFound();
+  }
+
+  const hasCourseAccess =
+    user.role === Role.ADMIN ||
+    course.price.lte(0) ||
+    (await hasPurchased(user.id, course.id));
+
+  if (!hasCourseAccess) {
+    redirect(`/course/${course.id}?access=required`);
+  }
+
   const tokens = lesson.muxPlaybackId
     ? await createMuxPlaybackTokens(lesson.muxPlaybackId)
     : null;
@@ -30,13 +47,13 @@ export default async function LessonPage({ params }: LessonPageProps) {
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
         <header className="border-b border-zinc-200 pb-5">
           <Link
-            href={`/course/${lesson.section.course.id}`}
+            href={`/course/${course.id}`}
             className="text-sm font-semibold text-emerald-800 transition hover:text-emerald-950"
           >
             Back to course
           </Link>
           <p className="mt-4 text-sm font-medium text-zinc-500">
-            {lesson.section.course.title} / {lesson.section.title}
+            {course.title} / {lesson.section.title}
           </p>
           <h1 className="mt-2 text-2xl font-semibold tracking-normal">
             {lesson.title}

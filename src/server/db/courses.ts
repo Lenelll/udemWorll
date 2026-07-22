@@ -155,6 +155,7 @@ export async function getLessonForPlayback(lessonId: string) {
             select: {
               id: true,
               title: true,
+              price: true,
               published: true,
             },
           },

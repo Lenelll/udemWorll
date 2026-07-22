@@ -84,6 +84,12 @@ export default async function CoursePage({
           </p>
         ) : null}
 
+        {readSearchValue(query.access) === "required" ? (
+          <p className="rounded-md border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+            Purchase this course before opening its lessons.
+          </p>
+        ) : null}
+
         <section className="grid gap-8 lg:grid-cols-[minmax(0,1fr)_22rem]">
           <article className="space-y-6">
             <p className="max-w-3xl text-base leading-7 text-zinc-600">
