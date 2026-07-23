@@ -55,6 +55,48 @@ export async function createRegisteredUser(input: {
   });
 }
 
+export async function listAdministrators() {
+  return db.user.findMany({
+    where: { role: Role.ADMIN },
+    orderBy: [{ createdAt: "asc" }, { email: "asc" }],
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      phone: true,
+      gender: true,
+      birthDate: true,
+      createdAt: true,
+    },
+  });
+}
+
+export async function createAdministrator(input: {
+  name: string;
+  email: string;
+  phone: string;
+  gender: Gender;
+  birthDate: Date;
+  passwordHash: string;
+}) {
+  return db.user.create({
+    data: {
+      name: input.name,
+      email: input.email.trim().toLowerCase(),
+      phone: input.phone,
+      gender: input.gender,
+      birthDate: input.birthDate,
+      password: input.passwordHash,
+      role: Role.ADMIN,
+    },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+    },
+  });
+}
+
 export async function updateUserProfile(input: {
   userId: string;
   name: string;

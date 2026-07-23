@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { SignOutButton } from "@/components/sign-out-button";
 import { requireAdmin } from "@/lib/auth";
 
 export const dynamic = "force-dynamic";
@@ -33,17 +34,17 @@ export default async function AdminLayout({
             </Link>
             <Link
               className="text-zinc-700 transition hover:text-zinc-950"
+              href="/admin/admins"
+            >
+              Administrators
+            </Link>
+            <Link
+              className="text-zinc-700 transition hover:text-zinc-950"
               href="/profile"
             >
               Profile
             </Link>
-            <Link
-              className="text-zinc-700 transition hover:text-zinc-950"
-              href="/api/auth/signout"
-              prefetch={false}
-            >
-              Sign out
-            </Link>
+            <SignOutButton className="text-zinc-700 transition hover:text-zinc-950" />
           </nav>
         </div>
       </header>
